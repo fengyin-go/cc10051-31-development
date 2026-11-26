@@ -16,7 +16,9 @@ class Store:
         }
 
     def module_names(self) -> list[str]:
-        return sorted(self._tables)
+        # 辅助状态表（交接单、凭据、批次等）不是生成器登记的业务模块，
+        # 不进入健康检查/运营概览的模块计数。
+        return sorted(name for name in self._tables if name in SEED_ROWS)
 
     def rows(self, module: str) -> list[dict[str, Any]]:
         return self._tables.setdefault(module, [])

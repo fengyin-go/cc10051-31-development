@@ -24,6 +24,18 @@ class LineageGraphService(BaseModuleService):
 
     # ---- 业务扩展：血缘登记与影响分析 ----
 
+    def create_entry(self, values: dict[str, Any]):
+        """保留血缘边可选的来源挂接/节点域信息，但不改变标准列表字段契约。"""
+        entry, missing = super().create_entry(values)
+        if entry is not None:
+            for field in (
+                "源系统", "source_system", "来源系统", "数据域",
+                "上游数据域", "下游数据域", "资产名称",
+            ):
+                if values.get(field) not in (None, ""):
+                    entry[field] = values[field]
+        return entry, missing
+
     def trace_upstream(self, entry_id: int) -> list[str]:
         """追溯某血缘边的全部上游节点，输出来源链路。"""
         entry = store.find(self.MODULE, entry_id)

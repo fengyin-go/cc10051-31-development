@@ -15,6 +15,8 @@
       </div>
     </header>
 
+    <DomainDeliveryPanel v-if="meta.key === 'lineage_graph' || meta.key === 'source_system'" :module-key="meta.key" />
+
     <div class="stat-row">
       <article v-for="item in stats" :key="item.label" class="stat-card">
         <span class="stat-label">{{ item.label }}</span>
@@ -60,6 +62,15 @@
             >
               {{ action }}
             </button>
+            <button
+              v-if="meta.key === 'source_system'"
+              class="link"
+              type="button"
+              :data-testid="`handoff-entry-${row.id}`"
+              @click="openSourceHandoff(row)"
+            >
+              交接入口
+            </button>
           </td>
         </tr>
         <tr v-if="!rows.length">
@@ -104,6 +115,7 @@ import {
   runAction as applyAction,
 } from '@/api/backend-service'
 import type { EntryRow } from '@/data/types'
+import DomainDeliveryPanel from '@/components/DomainDeliveryPanel.vue'
 
 const props = defineProps<{ moduleKey: string }>()
 const meta = moduleMeta(props.moduleKey)
@@ -158,6 +170,7 @@ async function submitCreate() {
     if (!result.ok) throw new Error(result.message)
     showCreate.value = false
     await reload()
+    window.dispatchEvent(new CustomEvent('dd:source-changed'))
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : '登记失败'
   } finally {
@@ -174,6 +187,11 @@ async function runAction(action: string, row: EntryRow) {
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : '操作失败'
   }
+}
+
+function openSourceHandoff(row: EntryRow) {
+  window.dispatchEvent(new CustomEvent('dd:source-handoff', { detail: { source: row } }))
+  document.querySelector('[data-testid="domain-delivery-panel"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
 async function reload() {

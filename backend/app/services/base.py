@@ -43,6 +43,18 @@ class BaseModuleService:
     def get_entry(self, entry_id: int) -> dict[str, Any] | None:
         return store.find(self.MODULE, entry_id)
 
+    def update_entry(self, entry_id: int, values: dict[str, Any]) -> dict[str, Any] | None:
+        """更新登记字段；只写入模块已声明字段，避免请求体注入内部状态。"""
+        entry = store.find(self.MODULE, entry_id)
+        if entry is None:
+            return None
+        for field in self.LIST_FIELDS:
+            if field in values:
+                entry[field] = values.get(field)
+        if "status" in values and values.get("status"):
+            entry["status"] = values["status"]
+        return entry
+
     def create_entry(self, values: dict[str, Any]) -> tuple[dict[str, Any] | None, list[str]]:
         missing = [
             field for field in self.REQUIRED_FIELDS
